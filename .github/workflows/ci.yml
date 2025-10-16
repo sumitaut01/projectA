@@ -1,0 +1,33 @@
+name: CI
+on:
+  push: { branches: [ main ] }
+  pull_request: { branches: [ main ] }
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      selenium:
+        image: selenium/standalone-chrome:4.10.0
+        ports: ["4444:4444"]
+        options: >-
+          --health-cmd='curl -sS http://localhost:4444/status || exit 1'
+          --health-interval=10s --health-timeout=5s --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Build & Run tests
+        run: mvn -B -DskipTests=false test -Denv=qa -Dbrowser=chrome -Dgrid.url=http://localhost:4444
+
+      - name: Upload Extent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extent-report
+          path: target/ExtentReport.html
